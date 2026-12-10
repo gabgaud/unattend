@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <unattend xmlns="urn:schemas-microsoft-com:unattend" xmlns:wcm="http://schemas.microsoft.com/WMIConfig/2002/State">
-	<!--https://schneegans.de/windows/unattend-generator/?LanguageMode=Unattended&UILanguage=fr-FR&Locale=fr-CA&Keyboard=00001009&GeoLocation=39&PEMode=Default&WindowsEditionMode=Generic&WindowsEdition=pro&BypassRequirementsCheck=true&ProcessorArchitecture=amd64&BypassNetworkCheck=true&ComputerNameMode=Script&ComputerNameScript=return+%27Modelevmgg-%7B0%3AD4%7D%27+-f+%28+Get-Random+-Minimum+0+-Maximum+999+%29%3B&TimeZoneMode=Explicit&TimeZone=Eastern+Standard+Time&UserAccountMode=Unattended&AutoLogonMode=Builtin&BuiltinAdministratorPassword=Passw0rd&PasswordExpirationMode=Unlimited&LockoutMode=Default&HideFiles=Hidden&ShowFileExtensions=true&ClassicContextMenu=true&TaskbarSearch=Icon&TaskbarIconsMode=Empty&DisableWidgets=true&LeftTaskbar=true&StartTilesMode=Empty&StartPinsMode=Empty&DisableWindowsUpdate=true&PreventDeviceEncryption=true&HideEdgeFre=true&DeleteWindowsOld=true&EffectsMode=Default&DesktopIconsMode=Custom&IconControlPanel=true&IconNetwork=true&IconRecycleBin=true&IconThisPC=true&IconUserFiles=true&StartFoldersMode=Default&CoreIsolationMode=Enabled&WifiMode=Skip&ExpressSettings=DisableAll&LockKeysMode=Skip&StickyKeysMode=Default&ColorMode=Default&WallpaperMode=Default&LockScreenMode=Default&SystemScript0=Windows+Registry+Editor+Version+5.00%0D%0A%0D%0A%5BHKEY_LOCAL_MACHINE%5CSOFTWARE%5CPolicies%5CMicrosoft%5CWindowsStore%5D%0D%0A%22AutoDownload%22%3Ddword%3A00000002&SystemScriptType0=Reg&AppLockerMode=Skip-->
+	<!--https://schneegans.de/windows/unattend-generator/?LanguageMode=Unattended&UILanguage=fr-FR&Locale=fr-CA&Keyboard=00001009&GeoLocation=39&PEMode=Default&WindowsEditionMode=Generic&WindowsEdition=pro&BypassRequirementsCheck=true&ProcessorArchitecture=amd64&BypassNetworkCheck=true&ComputerNameMode=Script&ComputerNameScript=return+%27Modelevmgg-%7B0%3AD4%7D%27+-f+%28+Get-Random+-Minimum+0+-Maximum+999+%29%3B&TimeZoneMode=Explicit&TimeZone=Eastern+Standard+Time&UserAccountMode=Unattended&AutoLogonMode=Builtin&BuiltinAdministratorPassword=Passw0rd&PasswordExpirationMode=Unlimited&LockoutMode=Default&HideFiles=Hidden&ShowFileExtensions=true&ClassicContextMenu=true&TaskbarSearch=Icon&TaskbarIconsMode=Empty&DisableWidgets=true&LeftTaskbar=true&StartTilesMode=Empty&StartPinsMode=Empty&DisableWindowsUpdate=true&PreventDeviceEncryption=true&HideEdgeFre=true&DeleteWindowsOld=true&EffectsMode=Default&DesktopIconsMode=Custom&IconControlPanel=true&IconNetwork=true&IconRecycleBin=true&IconThisPC=true&IconUserFiles=true&StartFoldersMode=Default&CoreIsolationMode=Enabled&VMwareTools=true&WifiMode=Skip&ExpressSettings=DisableAll&LockKeysMode=Skip&StickyKeysMode=Default&ColorMode=Default&WallpaperMode=Default&LockScreenMode=Default&SystemScript0=Windows+Registry+Editor+Version+5.00%0D%0A%0D%0A%5BHKEY_LOCAL_MACHINE%5CSOFTWARE%5CPolicies%5CMicrosoft%5CWindowsStore%5D%0D%0A%22AutoDownload%22%3Ddword%3A00000002&SystemScriptType0=Reg&AppLockerMode=Skip-->
 	<settings pass="offlineServicing"></settings>
 	<settings pass="windowsPE">
 		<component name="Microsoft-Windows-International-Core-WinPE" processorArchitecture="amd64" publicKeyToken="31bf3856ad364e35" language="neutral" versionScope="nonSxS">
@@ -273,6 +273,16 @@ End If
 	&lt;/Actions&gt;
 &lt;/Task&gt;
 		</File>
+		<File path="C:\Windows\Setup\Scripts\VMwareTools.ps1">
+foreach( $letter in 'DEFGHIJKLMNOPQRSTUVWXYZ'.ToCharArray() ) {
+	$exe = "${letter}:\setup.exe";
+	if( ( Get-Item -LiteralPath $exe -ErrorAction 'SilentlyContinue' | Select-Object -ExpandProperty 'VersionInfo' | Select-Object -ExpandProperty 'ProductName' ) -eq 'VMware Tools' ) {
+		Start-Process -FilePath $exe -ArgumentList '/s /v /qn REBOOT=R' -Wait;
+		return;
+	}
+}
+'VMware Tools image (windows.iso) is not attached to this VM.';
+		</File>
 		<File path="C:\Windows\Setup\Scripts\SetStartPins.ps1">
 $json = '{"pinnedList":[]}';
 if( [System.Environment]::OSVersion.Version.Build -lt 20000 ) {
@@ -457,6 +467,9 @@ $scripts = @(
 $scripts = @(
 	{
 		Set-ItemProperty -LiteralPath 'Registry::HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Winlogon' -Name 'AutoLogonCount' -Type 'DWord' -Force -Value 0;
+	};
+	{
+		&amp; 'C:\Windows\Setup\Scripts\VMwareTools.ps1';
 	};
 	{
 		cmd.exe /c "rmdir C:\Windows.old";
